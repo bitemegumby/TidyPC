@@ -1,0 +1,58 @@
+# TidyPC: design
+
+## Why
+The user wants a simple Windows cleanup tool to share with friends and family.
+The people using it are not technical, so it must be easy to run and hard to misuse.
+It has two jobs: free up disk space by removing junk files, and show which apps use the most memory so the user can close them.
+
+## Goals
+- Run by double-clicking one small `.exe` on Windows 10 and 11, with no install and no extra downloads.
+- **Clean tab:** scan first, show how much space each category takes, then let the user tick categories and press Clean. Report how much space was freed.
+- **Memory tab:** list running apps by memory use, show which ones have a window and which run in the background, and let the user close the ones they select.
+- Make it safe by default: system-critical processes can't be selected, and nothing in a user's personal folders is ever touched.
+
+## Non-goals (v1)
+- Scheduled or automatic cleaning
+- Startup-program manager
+- Uninstaller
+- Auto-updates
+
+## Anti-goals (failures even if the app "works")
+- Deleting anything the user made or downloaded (Documents, Desktop, Downloads, Pictures and so on)
+- Being able to close Windows itself (csrss, lsass, winlogon, dwm, explorer and the like)
+- Registry "cleaning", or fake "boost" claims and scare numbers
+- Sending any data over the network
+
+## Constraints
+- The user develops on a Windows laptop and has a GitHub account.
+- The exe is unsigned, so the first time someone runs it, Windows SmartScreen shows a one-time warning ("More info → Run anyway"). The README explains this.
+
+## Approaches considered
+1. **PowerShell script with a WinForms window:** no build needed, but it looks plain, Windows' execution policy and SmartScreen get in the way, and antivirus programs are wary of it.
+2. **C# Windows app (.exe), built for free by GitHub Actions:** feels like a real app and is a true double-click for family. **Chosen.**
+3. Python with PyInstaller: often flagged by antivirus. Dropped.
+
+## Decisions (builder's calls; tell me if you disagree)
+- **Framework:** C# WinForms targeting **.NET Framework 4.8**. It's already built into every Windows 10/11 PC, so the exe stays a few hundred KB and needs no runtime install. (.NET 8 would mean a roughly 60 MB exe or a separate runtime install.)
+- **Admin rights:** the manifest requests administrator access, so Windows asks "Allow this app to make changes?" when the app starts. Cleaning the Windows temp folder and the Windows Update cache needs it.
+- **Clean categories:**
+
+  | Category | Ticked by default |
+  |---|---|
+  | Your temp files (`%TEMP%`) | ✔ |
+  | Windows temp files (`C:\Windows\Temp`) | ✔ |
+  | Recycle Bin | ☐ (people sometimes keep things there) |
+  | Browser caches: Chrome, Edge, Firefox (cache only; passwords, history and cookies are never touched; a browser is skipped while it's open) | ✔ |
+  | Windows Update leftovers (`SoftwareDistribution\Download`; the update service is stopped and restarted around it) | ✔ |
+  | Thumbnail cache | ☐ |
+  | Crash dumps & error reports | ✔ |
+  | Delivery Optimization cache | ✔ |
+
+  Files that are in use are skipped quietly. Nothing is deleted without a confirmation dialog that shows the total.
+- **Memory tab:** processes are grouped by app name (for example, all Chrome processes count as one "Chrome"), with total memory, Background/Window status and a description. A built-in protected list greys out Windows' core processes. **Close selected** first asks each app to close nicely, so it can prompt to save work. Apps still running after 5 seconds are listed, and the user can choose **Force close**.
+- **Build:** a GitHub Actions workflow on `windows-latest` builds every push and uploads the exe as a downloadable artifact. Pushing a version tag (`v1.0.0`) creates a GitHub Release with the exe attached, which is the link to send to family.
+- **Name:** "TidyPC" is a placeholder and easy to rename.
+
+## Left to the builder
+- Exact layout and wording of the window, and the icon
+- How memory sizes are rounded and shown
