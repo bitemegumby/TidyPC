@@ -7,7 +7,7 @@ namespace TidyPC.UI
     {
         public MainForm()
         {
-            Text = "TidyPC";
+            Text = "TidyPC " + typeof(MainForm).Assembly.GetName().Version.ToString(3);
             Font = SystemFonts.MessageBoxFont;
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(Dpi.S(880), Dpi.S(580));
