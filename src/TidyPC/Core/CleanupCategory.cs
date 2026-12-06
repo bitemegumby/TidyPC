@@ -12,6 +12,8 @@ namespace TidyPC.Core
         public long Bytes { get; set; }
         /// <summary>Optional heads-up shown next to the size, e.g. "Close Chrome to clean this".</summary>
         public string Note { get; set; }
+        /// <summary>True when cleaning would be skipped right now (for example, the browser is open).</summary>
+        public bool Blocked { get; set; }
     }
 
     /// <summary>One line in the Clean tab, like "Windows temp files".</summary>
@@ -62,10 +64,12 @@ namespace TidyPC.Core
         {
             long total = 0;
             foreach (FolderTarget t in Targets) total += FileCleaner.Measure(t, MinAge);
+            bool blocked = IsBlocked();
             return new ScanResult
             {
                 Bytes = total,
-                Note = IsBlocked() ? "Close " + BlockingAppName + " to clean this" : null,
+                Blocked = blocked,
+                Note = blocked ? "Close " + BlockingAppName + " to clean this" : null,
             };
         }
 

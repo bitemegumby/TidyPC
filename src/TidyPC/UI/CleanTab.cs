@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -11,8 +12,10 @@ namespace TidyPC.UI
     /// <summary>"Clean up storage" tab: scan, tick, clean.</summary>
     internal sealed class CleanTab : UserControl
     {
+        private readonly Label _banner;
         private readonly ListView _list;
         private readonly Button _scanButton;
+        private readonly Button _recommendButton;
         private readonly Button _cleanButton;
         private readonly ProgressBar _spinner;
         private readonly Label _status;
@@ -23,6 +26,8 @@ namespace TidyPC.UI
 
         public CleanTab()
         {
+            _banner = MakeBanner();
+
             var intro = new Label
             {
                 AutoSize = true,
@@ -44,11 +49,15 @@ namespace TidyPC.UI
             };
             _list.Columns.Add("What", Dpi.S(250));
             _list.Columns.Add("Size", Dpi.S(90), HorizontalAlignment.Right);
-            _list.Columns.Add("Details", Dpi.S(470));
+            _list.Columns.Add("Tip", Dpi.S(130));
+            _list.Columns.Add("Details", Dpi.S(400));
             _list.ItemChecked += (s, e) => { if (!_populating && !_busy) ShowTotal(); };
 
             _scanButton = MakeButton("Scan again");
             _scanButton.Click += async (s, e) => await RunSafely(ScanAsync);
+
+            _recommendButton = MakeButton("Select recommended");
+            _recommendButton.Click += (s, e) => SelectRecommended();
 
             _cleanButton = MakeButton("Clean selected");
             _cleanButton.Click += async (s, e) => await RunSafely(CleanAsync);
@@ -76,17 +85,31 @@ namespace TidyPC.UI
                 WrapContents = false,
                 Margin = new Padding(0, Dpi.S(10), 0, 0),
             };
-            bar.Controls.AddRange(new Control[] { _scanButton, _cleanButton, _spinner, _status });
+            bar.Controls.AddRange(new Control[] { _scanButton, _recommendButton, _cleanButton, _spinner, _status });
 
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4 };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            layout.Controls.Add(intro, 0, 0);
-            layout.Controls.Add(_list, 0, 1);
-            layout.Controls.Add(bar, 0, 2);
+            layout.Controls.Add(_banner, 0, 0);
+            layout.Controls.Add(intro, 0, 1);
+            layout.Controls.Add(_list, 0, 2);
+            layout.Controls.Add(bar, 0, 3);
             Controls.Add(layout);
+        }
+
+        /// <summary>The bold line at the top of each tab with TidyPC's recommendation.</summary>
+        internal static Label MakeBanner()
+        {
+            return new Label
+            {
+                AutoSize = true,
+                Font = new Font(SystemFonts.MessageBoxFont.FontFamily, SystemFonts.MessageBoxFont.Size + 1.5f, FontStyle.Bold),
+                ForeColor = Color.FromArgb(0, 90, 170),
+                Margin = new Padding(0, 0, 0, Dpi.S(6)),
+            };
         }
 
         internal static Button MakeButton(string text)
@@ -127,6 +150,7 @@ namespace TidyPC.UI
         private async Task ScanAsync()
         {
             SetBusy(true, "Looking for junk files...");
+            _banner.Text = "Scanning...";
 
             // Remember what the user ticked so a re-scan keeps it.
             var ticked = new Dictionary<string, bool>();
@@ -144,9 +168,11 @@ namespace TidyPC.UI
                 ScanResult r = await Task.Run(() => SafeScan(cat));
                 _scans[cat.Id] = r;
                 item.SubItems[1].Text = ByteFormat.Format(r.Bytes);
-                item.SubItems[2].Text = r.Note == null ? cat.Description : r.Note;
+                item.SubItems[2].Text = Recommender.IsRecommendedCleanup(cat, r) ? "\u2605 Recommended" : "";
+                item.SubItems[3].Text = r.Note == null ? cat.Description : r.Note;
             }
 
+            ShowRecommendation();
             SetBusy(false, "");
         }
 
@@ -161,6 +187,7 @@ namespace TidyPC.UI
                 {
                     var item = new ListViewItem(cat.Name) { Tag = cat, ToolTipText = cat.Description };
                     item.SubItems.Add("...");
+                    item.SubItems.Add("");
                     item.SubItems.Add(cat.Description);
                     bool wasTicked;
                     item.Checked = ticked.TryGetValue(cat.Id, out wasTicked) ? wasTicked : cat.CheckedByDefault;
@@ -232,6 +259,50 @@ namespace TidyPC.UI
             }
         }
 
+        private bool IsRecommended(ListViewItem item)
+        {
+            var cat = (CleanupCategory)item.Tag;
+            ScanResult r;
+            return _scans.TryGetValue(cat.Id, out r) && Recommender.IsRecommendedCleanup(cat, r);
+        }
+
+        private void ShowRecommendation()
+        {
+            long bytes = 0;
+            int count = 0;
+            foreach (ListViewItem item in _list.Items)
+            {
+                if (!IsRecommended(item)) continue;
+                count++;
+                bytes += _scans[((CleanupCategory)item.Tag).Id].Bytes;
+            }
+
+            string drive;
+            long total, free;
+            if (!Recommender.TryGetSystemDrive(KnownPaths.Current(), out drive, out total, out free))
+            {
+                total = 0;
+                free = 0;
+            }
+            _banner.Text = Recommender.CleanBanner(bytes, count, total, free, drive);
+            _recommendButton.Visible = count > 0;
+        }
+
+        /// <summary>Ticks exactly the recommended items.</summary>
+        private void SelectRecommended()
+        {
+            _populating = true;
+            try
+            {
+                foreach (ListViewItem item in _list.Items) item.Checked = IsRecommended(item);
+            }
+            finally
+            {
+                _populating = false;
+            }
+            ShowTotal();
+        }
+
         private long SelectedBytes()
         {
             long total = 0;
@@ -252,6 +323,7 @@ namespace TidyPC.UI
         {
             _busy = busy;
             _scanButton.Enabled = !busy;
+            _recommendButton.Enabled = !busy;
             _cleanButton.Enabled = !busy;
             _list.Enabled = !busy;
             _spinner.Visible = busy;

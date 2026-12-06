@@ -13,6 +13,8 @@ namespace TidyPC.UI
     internal sealed class MemoryTab : UserControl
     {
         private readonly Label _summary;
+        private readonly Label _banner;
+        private readonly Button _recommendButton;
         private readonly ListView _list;
         private readonly Button _refreshButton;
         private readonly Button _closeButton;
@@ -28,6 +30,8 @@ namespace TidyPC.UI
                 Font = new Font(SystemFonts.MessageBoxFont.FontFamily, SystemFonts.MessageBoxFont.Size + 2, FontStyle.Bold),
                 Margin = new Padding(0, 0, 0, Dpi.S(4)),
             };
+
+            _banner = CleanTab.MakeBanner();
 
             var hint = new Label
             {
@@ -49,13 +53,17 @@ namespace TidyPC.UI
             };
             _list.Columns.Add("App", Dpi.S(270));
             _list.Columns.Add("Memory", Dpi.S(90), HorizontalAlignment.Right);
-            _list.Columns.Add("Type", Dpi.S(140));
-            _list.Columns.Add("Processes", Dpi.S(80), HorizontalAlignment.Right);
-            _list.Columns.Add("Program", Dpi.S(200));
+            _list.Columns.Add("Tip", Dpi.S(150));
+            _list.Columns.Add("Type", Dpi.S(120));
+            _list.Columns.Add("Processes", Dpi.S(75), HorizontalAlignment.Right);
+            _list.Columns.Add("Program", Dpi.S(170));
             _list.ItemCheck += OnItemCheck;
 
             _refreshButton = CleanTab.MakeButton("Refresh");
             _refreshButton.Click += async (s, e) => await RunSafely(RefreshAsync);
+
+            _recommendButton = CleanTab.MakeButton("Select recommended");
+            _recommendButton.Click += (s, e) => SelectRecommended();
 
             _closeButton = CleanTab.MakeButton("Close selected");
             _closeButton.Click += async (s, e) => await RunSafely(CloseSelectedAsync);
@@ -79,18 +87,20 @@ namespace TidyPC.UI
                 WrapContents = false,
                 Margin = new Padding(0, Dpi.S(10), 0, 0),
             };
-            bar.Controls.AddRange(new Control[] { _refreshButton, _closeButton, _spinner, _status });
+            bar.Controls.AddRange(new Control[] { _refreshButton, _recommendButton, _closeButton, _spinner, _status });
 
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4 };
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5 };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.Controls.Add(_summary, 0, 0);
-            layout.Controls.Add(hint, 0, 1);
-            layout.Controls.Add(_list, 0, 2);
-            layout.Controls.Add(bar, 0, 3);
+            layout.Controls.Add(_banner, 0, 1);
+            layout.Controls.Add(hint, 0, 2);
+            layout.Controls.Add(_list, 0, 3);
+            layout.Controls.Add(bar, 0, 4);
             Controls.Add(layout);
         }
 
@@ -142,6 +152,7 @@ namespace TidyPC.UI
                 {
                     var item = new ListViewItem(g.DisplayName) { Tag = g };
                     item.SubItems.Add(ByteFormat.Format(g.MemoryBytes));
+                    item.SubItems.Add(Recommender.IsRecommendedToClose(g) ? "\u2605 Close to free memory" : "");
                     item.SubItems.Add(g.IsProtected ? "Part of Windows" : g.HasWindow ? "Open app" : "Background");
                     item.SubItems.Add(g.ProcessCount.ToString());
                     item.SubItems.Add(g.Name + ".exe");
@@ -165,22 +176,36 @@ namespace TidyPC.UI
                 _list.EndUpdate();
             }
 
-            ShowMemorySummary();
+            ShowMemorySummary(groups);
             SetBusy(false, groups.Count(g => !g.IsProtected) + " apps you can close are running.");
         }
 
-        private void ShowMemorySummary()
+        private void ShowMemorySummary(List<AppGroup> groups)
         {
+            List<AppGroup> recommended = groups.Where(Recommender.IsRecommendedToClose).ToList();
+            _recommendButton.Visible = recommended.Count > 0;
+
             long total, used;
             if (SystemMemory.TryGet(out total, out used) && total > 0)
             {
-                int percent = (int)Math.Round(100.0 * used / total);
                 _summary.Text = "Memory in use: " + ByteFormat.Format(used) + " of " +
-                                ByteFormat.Format(total) + " (" + percent + "%)";
+                                ByteFormat.Format(total) + " (" + Recommender.Percent(used, total) + "%)";
+                _banner.Text = Recommender.MemoryBanner(total, used, recommended);
             }
             else
             {
                 _summary.Text = "Memory in use";
+                _banner.Text = "";
+            }
+        }
+
+        /// <summary>Ticks exactly the apps recommended to close.</summary>
+        private void SelectRecommended()
+        {
+            foreach (ListViewItem item in _list.Items)
+            {
+                var g = (AppGroup)item.Tag;
+                item.Checked = Recommender.IsRecommendedToClose(g);
             }
         }
 
@@ -251,6 +276,7 @@ namespace TidyPC.UI
         {
             _busy = busy;
             _refreshButton.Enabled = !busy;
+            _recommendButton.Enabled = !busy;
             _closeButton.Enabled = !busy;
             _list.Enabled = !busy;
             _spinner.Visible = busy;

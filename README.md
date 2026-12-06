@@ -28,6 +28,10 @@ TidyPC scans as soon as it opens and shows how much space each item takes. Tick 
 | Crash dumps and error reports | Reports from apps that crashed | Yes |
 | Thumbnail cache | Picture previews; Windows rebuilds them | **No** |
 
+**Recommendations:** items with at least 50 MB to free get a **★ Recommended** tip, and the line at the top
+shows the total (plus a warning when your C: drive is more than 85% full). **Select recommended** ticks just those.
+The Recycle Bin and thumbnails are never recommended; they're your call.
+
 **Never touched:** Documents, Desktop, Downloads, Pictures, Music, Videos, OneDrive, or any of your own files.
 TidyPC also refuses to clean any folder that contains them, and it never follows shortcuts or links out of a
 cache folder.
@@ -40,6 +44,9 @@ Shows the apps running for you, biggest memory user first. Tick the ones you don
 - Apps with a window are asked to close normally, just like clicking their X, so you get a chance to save.
 - If something is still running after 5 seconds, TidyPC asks before forcing it closed.
 - Parts of Windows (grey) can't be ticked.
+- Apps using 500 MB or more get a **★ Close to free memory** tip, and the line at the top says whether closing them
+  would help. Sync apps (OneDrive), antivirus, audio/graphics driver helpers and password managers are never
+  recommended. **Select recommended** ticks just those.
 
 ## For the developer
 
