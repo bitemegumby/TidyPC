@@ -30,6 +30,7 @@ namespace TidyPC.UI
 
             tabs.TabPages.Add(MakePage("Clean up storage", new CleanTab()));
             tabs.TabPages.Add(MakePage("Memory", new MemoryTab()));
+            tabs.TabPages.Add(MakePage("Updates", new UpdatesTab()));
 
             Padding = new Padding(Dpi.S(6));
             Controls.Add(tabs);
