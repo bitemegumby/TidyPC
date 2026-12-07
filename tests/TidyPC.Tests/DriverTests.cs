@@ -432,6 +432,80 @@ namespace TidyPC.Tests
             Assert.AreEqual(1, fresh.Notes.Count, "no 'old BIOS' note for a recent BIOS");
         }
 
+        private static PcInfo HpWithNvidia()
+        {
+            var pc = new PcInfo { Manufacturer = "HP", Model = "OMEN by HP 25L Desktop" };
+            pc.Gpus.Add(new GpuInfo { Name = "NVIDIA GeForce RTX 4070", WindowsDriverVersion = "32.0.15.6636" });
+            return pc;
+        }
+
+        private static DriverUpdate FakeNvidia(GpuInfo gpu, bool notebook, List<string> notes)
+        {
+            return new DriverUpdate { Source = DriverSource.NVIDIA, Name = "NVIDIA driver", Kind = "Driver", AvailableVersion = "621.47", CanInstall = true };
+        }
+
+        [Test]
+        public void HpPcUsesHpiaAndSkipsNvidiaWhenHpiaWorks()
+        {
+            bool nvidiaAsked = false;
+            DriverCheckResult r = DriverChecker.Check(HpWithNvidia(), null,
+                () => new Hpia.AnalyzeResult { ExitCode = 0, Updates = new List<DriverUpdate> { new DriverUpdate { Source = DriverSource.HP, Name = "BIOS", Kind = "BIOS", SoftPaqId = "1", CanInstall = true } } },
+                (g, n, notes) => { nvidiaAsked = true; return null; }, new DateTime(2026, 12, 7));
+            Assert.AreEqual(1, r.Updates.Count);
+            Assert.IsFalse(nvidiaAsked, "HP's list already covers the NVIDIA driver");
+        }
+
+        [Test]
+        public void HpPcFallsBackToNvidiaWhenHpiaCantHelp()
+        {
+            DriverCheckResult r = DriverChecker.Check(HpWithNvidia(), null,
+                () => new Hpia.AnalyzeResult { ExitCode = 4096, Updates = new List<DriverUpdate>(), Message = Hpia.Describe(4096) },
+                FakeNvidia, new DateTime(2026, 12, 7));
+            Assert.AreEqual(DriverSource.NVIDIA, r.Updates.Single().Source);
+            StringAssert.Contains("doesn't support this HP model", r.Notes[0]);
+
+            DriverCheckResult crashed = DriverChecker.Check(HpWithNvidia(), null,
+                () => { throw new InvalidOperationException("no internet."); }, FakeNvidia, new DateTime(2026, 12, 7));
+            Assert.AreEqual(DriverSource.NVIDIA, crashed.Updates.Single().Source);
+            StringAssert.Contains("no internet.", crashed.Notes[0]);
+        }
+
+        [Test]
+        public void HpUpToDate()
+        {
+            DriverCheckResult r = DriverChecker.Check(new PcInfo { Manufacturer = "HP" }, null,
+                () => new Hpia.AnalyzeResult { ExitCode = 256, Updates = new List<DriverUpdate>() }, FakeNvidia, new DateTime(2026, 12, 7));
+            Assert.AreEqual(0, r.Updates.Count);
+            StringAssert.Contains("up to date", r.Notes.Single());
+        }
+
+        [Test]
+        public void OldNvidiaDriverGetsAHintWhenTheLookupFails()
+        {
+            var pc = new PcInfo { Manufacturer = "System manufacturer", Model = "System Product Name", BoardMaker = "Micro-Star International Co., Ltd.", BoardProduct = "MAG B650" };
+            pc.Gpus.Add(new GpuInfo { Name = "NVIDIA GeForce RTX 3060", WindowsDriverVersion = "31.0.15.3623", DriverDate = new DateTime(2025, 1, 10) });
+            DriverCheckResult r = DriverChecker.Check(pc, null, () => { throw new Exception("not HP"); },
+                (g, n, notes) => { notes.Add("Couldn't reach NVIDIA."); return null; }, new DateTime(2026, 12, 7));
+            Assert.AreEqual(0, r.Updates.Count);
+            Assert.IsTrue(r.Notes.Any(n => n.StartsWith("\u2605 Your NVIDIA driver is from January 2025")), string.Join(" | ", r.Notes));
+        }
+
+        [Test]
+        public void StoresFilesWhereOnlyAdministratorsCanWrite()
+        {
+            StringAssert.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Storage.Root);
+            StringAssert.StartsWith(Storage.Root, Hpia.ToolPath);
+            StringAssert.StartsWith(Storage.Root, Storage.Downloads);
+        }
+
+        [Test]
+        public void OnlyOpensHttpsLinks()
+        {
+            Assert.Throws<ArgumentException>(() => Web.Open("file:///C:/Windows/System32/cmd.exe"));
+            Assert.Throws<ArgumentException>(() => Web.Open("http://example.com"));
+            Assert.Throws<ArgumentException>(() => Web.Open(null));
+        }
+
         [Test]
         public void SupportPages()
         {

@@ -236,7 +236,7 @@ namespace TidyPC.Core.Drivers
         public static void Install(DriverUpdate update, IProgress<string> progress)
         {
             if (update.DownloadUrl == null) throw new InvalidOperationException("No download link for this driver.");
-            string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "TidyPC", "Downloads");
+            string folder = Storage.Downloads;
             string file = Path.Combine(folder, "nvidia-driver-" + Regex.Replace(update.AvailableVersion, "[^0-9.]", "") + ".exe");
 
             if (progress != null) progress.Report("Downloading NVIDIA driver " + update.AvailableVersion + "...");

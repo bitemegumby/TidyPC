@@ -7,6 +7,24 @@ using System.Threading.Tasks;
 
 namespace TidyPC.Core.Drivers
 {
+    /// <summary>Where TidyPC keeps HP Image Assistant and downloaded installers.</summary>
+    public static class Storage
+    {
+        /// <summary>
+        /// C:\Program Files\TidyPC: only administrators can change files there. (ProgramData would let any user
+        /// plant a fake installer that TidyPC, running as administrator, might then run.)
+        /// </summary>
+        public static string Root
+        {
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "TidyPC"); }
+        }
+
+        public static string Downloads
+        {
+            get { return Path.Combine(Root, "Downloads"); }
+        }
+    }
+
     /// <summary>The only place TidyPC talks to the internet: HP's and NVIDIA's own servers, for driver and BIOS checks.</summary>
     public static class Web
     {
@@ -37,6 +55,22 @@ namespace TidyPC.Core.Drivers
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             string partial = path + ".part";
+            try
+            {
+                DownloadTo(url, partial, progress, timeoutMinutes);
+            }
+            catch (Exception)
+            {
+                try { if (File.Exists(partial)) File.Delete(partial); } catch (Exception) { /* ignore */ }
+                throw;
+            }
+
+            if (File.Exists(path)) File.Delete(path);
+            File.Move(partial, path);
+        }
+
+        private static void DownloadTo(string url, string partial, IProgress<string> progress, int timeoutMinutes)
+        {
             using (var cts = new CancellationTokenSource(TimeSpan.FromMinutes(timeoutMinutes)))
             using (HttpResponseMessage response = Client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cts.Token)
                        .GetAwaiter().GetResult())
@@ -68,9 +102,6 @@ namespace TidyPC.Core.Drivers
                         throw new IOException("The download was cut off. Please try again.");
                 }
             }
-
-            if (File.Exists(path)) File.Delete(path);
-            File.Move(partial, path);
         }
 
         private static int ReadWithTimeout(Stream input, byte[] buffer, CancellationToken token)
@@ -79,10 +110,16 @@ namespace TidyPC.Core.Drivers
             return read.GetAwaiter().GetResult();
         }
 
-        /// <summary>Opens a web page in the default browser.</summary>
+        /// <summary>
+        /// Opens a web page in the default browser. Goes through Explorer so the browser runs as the normal user,
+        /// not with TidyPC's administrator rights. Only https links are opened.
+        /// </summary>
         public static void Open(string url)
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+            if (url == null || !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Only https links are opened.");
+            string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(explorer, "\"" + url + "\"") { UseShellExecute = false });
         }
     }
 }

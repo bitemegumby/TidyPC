@@ -23,14 +23,19 @@ namespace TidyPC.Core.Drivers
         public const string DownloadUrlFormat = "https://hpia.hpcloud.hp.com/downloads/hpia/hp-hpia-{0}.exe";
         public const string SupportPage = "https://support.hp.com/us-en/drivers";
 
+        /// <summary>HPIA is refreshed from HP after this many days, so HP's latest fixes are used.</summary>
+        public const int RefreshAfterDays = 60;
+
         private static string Root
         {
-            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "TidyPC"); }
+            get { return Storage.Root; }
         }
 
         public static string ToolFolder { get { return Path.Combine(Root, "HPIA"); } }
         public static string ToolPath { get { return Path.Combine(ToolFolder, "HPImageAssistant.exe"); } }
         private static string WorkFolder { get { return Path.Combine(Root, "HPIA-work"); } }
+        /// <summary>Written when TidyPC downloads HPIA; its date says when HPIA should be refreshed.</summary>
+        private static string Marker { get { return Path.Combine(ToolFolder, "downloaded-by-tidypc.txt"); } }
 
         // ---------------------------------------------------------------- getting HPIA
 
@@ -47,10 +52,20 @@ namespace TidyPC.Core.Drivers
             return best == null ? null : best.ToString();
         }
 
-        /// <summary>Makes sure HPIA is ready to use, downloading it from HP the first time. Returns the path to HPImageAssistant.exe.</summary>
+        /// <summary>
+        /// Makes sure a genuine, recent HPIA is ready, downloading it from HP when missing, older than
+        /// <see cref="RefreshAfterDays"/> days, or not signed by HP. Returns the path to HPImageAssistant.exe.
+        /// </summary>
         public static string EnsureTool(IProgress<string> progress)
         {
-            if (File.Exists(ToolPath)) return ToolPath;
+            string problem;
+            if (File.Exists(ToolPath))
+            {
+                bool recent = File.Exists(Marker) &&
+                              (DateTime.UtcNow - File.GetLastWriteTimeUtc(Marker)).TotalDays < RefreshAfterDays;
+                if (recent && Signature.IsSignedBy(ToolPath, Signature.HP, out problem)) return ToolPath;
+            }
+            if (Directory.Exists(ToolFolder)) Directory.Delete(ToolFolder, true);
 
             Report(progress, "Finding the latest HP Image Assistant...");
             string version = null;
@@ -64,7 +79,6 @@ namespace TidyPC.Core.Drivers
             Web.Download(url, package, new Progress<string>(p => Report(progress, "Downloading HP Image Assistant: " + p)));
 
             Report(progress, "Checking HP's digital signature...");
-            string problem;
             if (!Signature.IsSignedBy(package, Signature.HP, out problem))
             {
                 TryDelete(package);
@@ -78,6 +92,9 @@ namespace TidyPC.Core.Drivers
             TryDelete(package);
             if (!File.Exists(ToolPath))
                 throw new InvalidOperationException("HP Image Assistant couldn't be unpacked (code " + exit + ").");
+            if (!Signature.IsSignedBy(ToolPath, Signature.HP, out problem))
+                throw new InvalidOperationException("TidyPC didn't run HP Image Assistant because " + problem + ".");
+            File.WriteAllText(Marker, "HP Image Assistant " + version + " downloaded " + DateTime.UtcNow.ToString("u", CultureInfo.InvariantCulture));
             return ToolPath;
         }
 
@@ -98,11 +115,11 @@ namespace TidyPC.Core.Drivers
 
             Report(progress, "HP Image Assistant is checking this PC against HP's list. This can take a few minutes...");
             string common = " /Selection:All /Action:List /Silent /IgnoreGenericOsError /ReportFolder:\"" + reportFolder + "\"";
-            int exit = Run(tool, "/Operation:Analyze /Category:BIOS,Drivers,Firmware" + common, TimeSpan.FromMinutes(30));
+            int exit = RunTool(tool, "/Operation:Analyze /Category:BIOS,Drivers,Firmware" + common, TimeSpan.FromMinutes(30));
             if (exit == 4097)
             {
                 // Older HPIA versions don't take a list of categories: check everything and keep BIOS, drivers and firmware.
-                exit = Run(tool, "/Operation:Analyze /Category:All" + common, TimeSpan.FromMinutes(30));
+                exit = RunTool(tool, "/Operation:Analyze /Category:All" + common, TimeSpan.FromMinutes(30));
             }
 
             var result = new AnalyzeResult { ExitCode = exit, Updates = new List<DriverUpdate>() };
@@ -139,7 +156,7 @@ namespace TidyPC.Core.Drivers
 
             Report(progress, "HP Image Assistant is downloading and installing " + ids.Count +
                              (ids.Count == 1 ? " update" : " updates") + ". Don't turn off the PC...");
-            return Run(tool,
+            return RunTool(tool,
                 "/Operation:Analyze /Action:Install /SPList:\"" + list + "\" /Silent /AutoCleanup" +
                 " /ReportFolder:\"" + folder + "\" /SoftPaqDownloadFolder:\"" + downloads + "\"",
                 TimeSpan.FromHours(2));
@@ -402,6 +419,15 @@ namespace TidyPC.Core.Drivers
                     if (!string.Equals(old, keep, StringComparison.OrdinalIgnoreCase)) Directory.Delete(old, true);
             }
             catch (Exception) { /* not important */ }
+        }
+
+        /// <summary>Runs HPIA after checking, right before starting it, that it is still HP's genuine file.</summary>
+        private static int RunTool(string tool, string arguments, TimeSpan timeout)
+        {
+            string problem;
+            if (!Signature.IsSignedBy(tool, Signature.HP, out problem))
+                throw new InvalidOperationException("TidyPC didn't run HP Image Assistant because " + problem + ".");
+            return Run(tool, arguments, timeout);
         }
 
         private static int Run(string file, string arguments, TimeSpan timeout)

@@ -13,48 +13,57 @@ namespace TidyPC.Core.Drivers
 
         public static DriverCheckResult Check(PcInfo pc, IProgress<string> progress)
         {
+            return Check(pc, progress, () => Hpia.Analyze(progress), NvidiaDrivers.Check, DateTime.Now);
+        }
+
+        /// <summary>The same check with HPIA and the NVIDIA lookup passed in, so the decisions can be tested.</summary>
+        public static DriverCheckResult Check(PcInfo pc, IProgress<string> progress, Func<Hpia.AnalyzeResult> runHpia,
+            Func<GpuInfo, bool, List<string>, DriverUpdate> checkNvidia, DateTime now)
+        {
             var result = new DriverCheckResult();
-            DateTime now = DateTime.Now;
+            bool hpCovered = false;
 
             if (pc.IsHp)
             {
-                Hpia.AnalyzeResult hp;
+                Hpia.AnalyzeResult hp = null;
                 try
                 {
-                    hp = Hpia.Analyze(progress);
+                    hp = runHpia();
                 }
                 catch (Exception ex)
                 {
                     result.Notes.Add("Couldn't run HP Image Assistant: " + ex.Message + " Use HP's support page instead.");
-                    return result;
                 }
 
-                result.Updates.AddRange(hp.Updates);
-                if (hp.Message != null)
-                    result.Notes.Add(hp.Message.IndexOf("support page", StringComparison.OrdinalIgnoreCase) >= 0
-                        ? hp.Message
-                        : hp.Message + " Use HP's support page to check manually.");
-                else if (result.Updates.Count == 0)
-                    result.Notes.Add("✔ HP's drivers, BIOS and firmware are up to date.");
-                // On HP PCs, HP's list includes the tested NVIDIA driver, so no separate NVIDIA check.
-                return result;
+                if (hp != null)
+                {
+                    result.Updates.AddRange(hp.Updates ?? new List<DriverUpdate>());
+                    if (hp.Message != null)
+                        result.Notes.Add(hp.Message.IndexOf("support page", StringComparison.OrdinalIgnoreCase) >= 0
+                            ? hp.Message
+                            : hp.Message + " Use HP's support page to check manually.");
+                    else if (result.Updates.Count == 0)
+                        result.Notes.Add("\u2714 HP's drivers, BIOS and firmware are up to date.");
+                    // When HPIA worked, HP's list already includes the right (HP-tested) NVIDIA driver.
+                    hpCovered = hp.Message == null;
+                }
             }
 
             if (pc.IsAsusBoard)
                 AddAsusNotes(pc, now, result);
 
             GpuInfo nvidia = pc.Nvidia;
-            if (nvidia != null)
+            if (nvidia != null && !hpCovered)
             {
                 if (progress != null) progress.Report("Checking NVIDIA for a newer graphics driver...");
-                DriverUpdate update = NvidiaDrivers.Check(nvidia, pc.IsNotebook, result.Notes);
+                DriverUpdate update = checkNvidia(nvidia, pc.IsNotebook, result.Notes);
                 if (update != null) result.Updates.Add(update);
                 else if (VersionText.MonthsOld(nvidia.DriverDate, now) >= OldGpuDriverMonths &&
-                         !result.Notes.Any(n => n.StartsWith("✔ NVIDIA", StringComparison.Ordinal)))
-                    result.Notes.Add("★ Your NVIDIA driver is " + VersionText.Age(nvidia.DriverDate, now) + ". It's worth updating.");
+                         !result.Notes.Any(n => n.StartsWith("\u2714 NVIDIA", StringComparison.Ordinal)))
+                    result.Notes.Add("\u2605 Your NVIDIA driver is " + VersionText.Age(nvidia.DriverDate, now) + ". It's worth updating.");
             }
 
-            if (!pc.IsAsusBoard && nvidia == null)
+            if (!pc.IsHp && !pc.IsAsusBoard && nvidia == null)
                 result.Notes.Add("TidyPC checks drivers and BIOS for HP PCs, ASUS motherboards and NVIDIA graphics cards. " +
                                  "For this PC, Windows Update (Updates tab) delivers driver updates.");
             return result;
