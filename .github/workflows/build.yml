@@ -22,7 +22,13 @@ jobs:
           dotnet-version: '8.0.x'
 
       - name: Run tests
-        run: dotnet test tests/TidyPC.Tests/TidyPC.Tests.csproj -c Release --logger "console;verbosity=normal"
+        run: dotnet test tests/TidyPC.Tests/TidyPC.Tests.csproj -c Release --filter "TestCategory!=Online" --logger "console;verbosity=normal"
+
+      # Talks to HP's and NVIDIA's real servers. Informational: an outage on their side shouldn't block a build.
+      - name: Online checks (HP Image Assistant, NVIDIA lookup)
+        continue-on-error: true
+        timeout-minutes: 30
+        run: dotnet test tests/TidyPC.Tests/TidyPC.Tests.csproj -c Release --no-build --filter "TestCategory=Online" --logger "console;verbosity=detailed"
 
       - name: Build app
         shell: pwsh

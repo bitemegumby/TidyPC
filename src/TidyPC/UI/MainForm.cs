@@ -31,6 +31,7 @@ namespace TidyPC.UI
             tabs.TabPages.Add(MakePage("Clean up storage", new CleanTab()));
             tabs.TabPages.Add(MakePage("Memory", new MemoryTab()));
             tabs.TabPages.Add(MakePage("Updates", new UpdatesTab()));
+            tabs.TabPages.Add(MakePage("Drivers and BIOS (beta)", new DriversTab()));
 
             Padding = new Padding(Dpi.S(6));
             Controls.Add(tabs);

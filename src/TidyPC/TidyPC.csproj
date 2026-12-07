@@ -22,6 +22,10 @@
     <Reference Include="System.ServiceProcess" />
     <!-- Lets C# talk to the Windows Update Agent (a COM component) with 'dynamic'. -->
     <Reference Include="Microsoft.CSharp" />
+    <!-- Drivers & BIOS tab: hardware info (WMI), downloads from HP/NVIDIA, reading their JSON. -->
+    <Reference Include="System.Management" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Web.Extensions" />
   </ItemGroup>
 
   <ItemGroup>
