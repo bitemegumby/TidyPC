@@ -7,6 +7,10 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TidyPC", "src\TidyPC\TidyPC
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TidyPC.Tests", "tests\TidyPC.Tests\TidyPC.Tests.csproj", "{7A2D3C8B-4E5F-4A6B-8C9D-2E3F4A5B6C71}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TidyPC.Desktop", "src\TidyPC.Desktop\TidyPC.Desktop.csproj", "{8B3E4D9C-5F60-4B7C-9DAE-3F4A5B6C7D82}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TidyPC.Desktop.Tests", "tests\TidyPC.Desktop.Tests\TidyPC.Desktop.Tests.csproj", "{9C4F5EAD-6071-4C8D-AEBF-4A5B6C7D8E93}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -21,5 +25,13 @@ Global
 		{7A2D3C8B-4E5F-4A6B-8C9D-2E3F4A5B6C71}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{7A2D3C8B-4E5F-4A6B-8C9D-2E3F4A5B6C71}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{7A2D3C8B-4E5F-4A6B-8C9D-2E3F4A5B6C71}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8B3E4D9C-5F60-4B7C-9DAE-3F4A5B6C7D82}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8B3E4D9C-5F60-4B7C-9DAE-3F4A5B6C7D82}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8B3E4D9C-5F60-4B7C-9DAE-3F4A5B6C7D82}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8B3E4D9C-5F60-4B7C-9DAE-3F4A5B6C7D82}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9C4F5EAD-6071-4C8D-AEBF-4A5B6C7D8E93}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9C4F5EAD-6071-4C8D-AEBF-4A5B6C7D8E93}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9C4F5EAD-6071-4C8D-AEBF-4A5B6C7D8E93}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9C4F5EAD-6071-4C8D-AEBF-4A5B6C7D8E93}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

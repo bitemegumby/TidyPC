@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=TidyPC
+Comment=Clean up storage, free up memory and check for updates
+Exec=/opt/tidypc/TidyPC
+Icon=utilities-system-monitor
+Terminal=false
+Categories=Utility;System;

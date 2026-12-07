@@ -11,7 +11,8 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  # ---------------------------------------------------------------- Windows
+  windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -34,14 +35,97 @@ jobs:
       - name: Upload TidyPC.exe
         uses: actions/upload-artifact@v7
         with:
-          name: TidyPC
+          name: TidyPC-windows
           path: src/TidyPC/bin/Release/net48/TidyPC.exe
           if-no-files-found: error
 
-      - name: Publish release (version tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+  # ---------------------------------------------------------------- Mac + Ubuntu tests
+  desktop-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, macos-latest ]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Run tests
+        run: dotnet test tests/TidyPC.Desktop.Tests/TidyPC.Desktop.Tests.csproj -c Release --logger "console;verbosity=normal"
+
+  # ---------------------------------------------------------------- macOS app
+  mac:
+    needs: desktop-tests
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Work out version
+        run: |
+          VERSION=1.0.0
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VERSION="${GITHUB_REF_NAME#v}"; fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Build TidyPC.app (Apple chips and Intel)
+        run: |
+          build/package-mac.sh "$VERSION" osx-arm64 TidyPC-mac-apple-silicon.zip
+          build/package-mac.sh "$VERSION" osx-x64 TidyPC-mac-intel.zip
+
+      - name: Upload Mac apps
+        uses: actions/upload-artifact@v7
+        with:
+          name: TidyPC-mac
+          path: out/*.zip
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------- Ubuntu package
+  ubuntu:
+    needs: desktop-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Work out version
+        run: |
+          VERSION=1.0.0
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VERSION="${GITHUB_REF_NAME#v}"; fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Build .deb
+        run: build/package-linux.sh "$VERSION" TidyPC-ubuntu-beta.deb
+
+      - name: Upload Ubuntu package
+        uses: actions/upload-artifact@v7
+        with:
+          name: TidyPC-ubuntu
+          path: out/*.deb
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------- Release (version tags only)
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ windows, mac, ubuntu ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v3
         with:
           name: TidyPC ${{ github.ref_name }}
-          files: src/TidyPC/bin/Release/net48/TidyPC.exe
+          files: dist/*
           generate_release_notes: true

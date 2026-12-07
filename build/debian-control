@@ -1,0 +1,12 @@
+Package: tidypc
+Version: __VERSION__
+Section: utils
+Priority: optional
+Architecture: amd64
+Depends: libc6, libstdc++6, zlib1g, libfontconfig1, libx11-6, libice6, libsm6, pkexec | policykit-1
+Maintainer: TidyPC <tidypc@users.noreply.github.com>
+Homepage: https://github.com/bitemegumby/TidyPC
+Description: Clean up storage, free up memory and check for updates (beta)
+ TidyPC removes junk files (app caches, old logs, downloaded update
+ packages), shows which apps use the most memory and closes the ones you
+ pick, and tells you when system updates are waiting.
