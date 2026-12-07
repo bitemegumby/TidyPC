@@ -482,6 +482,9 @@ namespace TidyPC.Tests
             TestContext.WriteLine(string.Join(" | ", notes));
             Assert.IsNotNull(update, string.Join(" | ", notes));
             TestContext.WriteLine("Latest NVIDIA: " + update.AvailableVersion + " " + update.DownloadUrl);
+            Assert.IsTrue(VersionText.IsNewer(update.AvailableVersion, "536.23"));
+            StringAssert.StartsWith("https://", update.DownloadUrl);
+            Assert.IsTrue(update.CanInstall);
             if (update.DownloadUrl.Contains("-nsd-"))
                 TestContext.WriteLine("NOTE: NVIDIA only offered a Studio driver for this lookup.");
         }
@@ -501,9 +504,6 @@ namespace TidyPC.Tests
                 TestContext.WriteLine("variant '" + extra + "': " + body.Length + " chars, " + count + " results, picked " +
                                       (d == null ? "none" : d.Version + (d.IsStudio ? " (Studio)" : " (Game Ready)")));
             }
-            Assert.IsTrue(VersionText.IsNewer(update.AvailableVersion, "536.23"));
-            StringAssert.StartsWith("https://", update.DownloadUrl);
-            Assert.IsTrue(update.CanInstall);
         }
     }
 }
