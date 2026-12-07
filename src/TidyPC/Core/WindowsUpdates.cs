@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 
 namespace TidyPC.Core
@@ -35,11 +36,22 @@ namespace TidyPC.Core
                     }
                     item.IsSecurity = security;
 
-                    try { item.NeedsRestart = (int)u.InstallationBehavior.RebootBehavior != 0; }
+                    // RebootBehavior: 0 never, 1 always requires a restart, 2 can request one (most drivers).
+                    try { item.NeedsRestart = (int)u.InstallationBehavior.RebootBehavior == 1; }
                     catch (Exception) { item.NeedsRestart = false; }
+
+                    // BrowseOnly updates are "optional": Windows lists them under Advanced options → Optional updates
+                    // and doesn't install them by itself. Most are hardware drivers.
+                    try { item.IsOptional = (bool)u.BrowseOnly; }
+                    catch (Exception) { item.IsOptional = false; }
+                    try { item.IsDriver = (int)u.Type == 2; }
+                    catch (Exception) { item.IsDriver = false; }
 
                     result.Updates.Add(item);
                 }
+                List<UpdateItem> merged = UpdateSummary.Consolidate(result.Updates);
+                result.Updates.Clear();
+                result.Updates.AddRange(merged);
                 result.Succeeded = true;
             }
             catch (Exception ex)
@@ -60,6 +72,19 @@ namespace TidyPC.Core
             }
 
             return result;
+        }
+
+        /// <summary>Opens Settings at Windows Update → Advanced options → Optional updates, where optional drivers are listed.</summary>
+        public static void OpenOptionalUpdates()
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo("ms-settings:windowsupdate-optionalupdates") { UseShellExecute = true });
+            }
+            catch (Exception)
+            {
+                OpenSettings(); // older Windows 10 without that page
+            }
         }
 
         /// <summary>Opens Settings at the Windows Update page.</summary>

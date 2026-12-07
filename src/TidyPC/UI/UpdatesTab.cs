@@ -1,4 +1,6 @@
 using System;
+using System.Drawing;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using TidyPC.Core;
@@ -12,6 +14,7 @@ namespace TidyPC.UI
         private readonly ListView _list;
         private readonly Button _checkButton;
         private readonly Button _openButton;
+        private readonly Button _optionalButton;
         private readonly ProgressBar _spinner;
         private readonly Label _status;
         private bool _busy;
@@ -35,6 +38,7 @@ namespace TidyPC.UI
                 MultiSelect = false,
                 HideSelection = true,
                 HeaderStyle = ColumnHeaderStyle.Nonclickable,
+                ShowItemToolTips = true,
             };
             _list.Columns.Add("Waiting update", Dpi.S(560));
             _list.Columns.Add("Type", Dpi.S(130));
@@ -44,7 +48,10 @@ namespace TidyPC.UI
             _checkButton.Click += async (s, e) => await CheckAsync();
 
             _openButton = CleanTab.MakeButton("Open updater");
-            _openButton.Click += (s, e) => OpenUpdater();
+            _openButton.Click += (s, e) => OpenUpdater(optional: false);
+            _optionalButton = CleanTab.MakeButton("Open optional updates");
+            _optionalButton.Click += (s, e) => OpenUpdater(optional: true);
+            _optionalButton.Visible = false;
 
             _spinner = new ProgressBar
             {
@@ -64,7 +71,7 @@ namespace TidyPC.UI
                 WrapContents = false,
                 Margin = new Padding(0, Dpi.S(10), 0, 0),
             };
-            bar.Controls.AddRange(new Control[] { _checkButton, _openButton, _spinner, _status });
+            bar.Controls.AddRange(new Control[] { _checkButton, _openButton, _optionalButton, _spinner, _status });
 
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4 };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -109,9 +116,20 @@ namespace TidyPC.UI
             {
                 foreach (UpdateItem u in result.Updates)
                 {
-                    var item = new ListViewItem(u.Title ?? "(unnamed update)");
-                    item.SubItems.Add(u.IsSecurity ? "Security" : "Update");
-                    item.SubItems.Add(u.NeedsRestart ? "Likely" : "");
+                    string title = (u.Title ?? "(unnamed update)") + (u.Count > 1 ? "  \u00d7" + u.Count : "");
+                    var item = new ListViewItem(title);
+                    item.SubItems.Add(u.IsOptional ? (u.IsDriver ? "Optional driver" : "Optional") : u.IsSecurity ? "Security" : "Update");
+                    item.SubItems.Add(u.NeedsRestart ? "Yes" : "");
+                    if (u.IsOptional)
+                    {
+                        item.ForeColor = SystemColors.GrayText;
+                        item.ToolTipText = "Optional: Windows lists this under Advanced options \u2192 Optional updates. " +
+                                           "Only install it if a device isn't working right.";
+                    }
+                    else if (u.Count > 1)
+                    {
+                        item.ToolTipText = "Listed " + u.Count + " times by Windows, once for each matching device.";
+                    }
                     _list.Items.Add(item);
                 }
             }
@@ -120,14 +138,16 @@ namespace TidyPC.UI
                 _list.EndUpdate();
             }
 
+            _optionalButton.Visible = result.Updates.Any(u => u.IsOptional);
             SetBusy(false, result.Succeeded ? "Last checked " + DateTime.Now.ToShortTimeString() + "." : "");
         }
 
-        private void OpenUpdater()
+        private void OpenUpdater(bool optional)
         {
             try
             {
-                WindowsUpdates.OpenSettings();
+                if (optional) WindowsUpdates.OpenOptionalUpdates();
+                else WindowsUpdates.OpenSettings();
             }
             catch (Exception ex)
             {
