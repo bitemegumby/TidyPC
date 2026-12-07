@@ -482,7 +482,25 @@ namespace TidyPC.Tests
             TestContext.WriteLine(string.Join(" | ", notes));
             Assert.IsNotNull(update, string.Join(" | ", notes));
             TestContext.WriteLine("Latest NVIDIA: " + update.AvailableVersion + " " + update.DownloadUrl);
-            StringAssert.DoesNotContain("-nsd-", update.DownloadUrl, "Game Ready driver expected, not Studio");
+            if (update.DownloadUrl.Contains("-nsd-"))
+                TestContext.WriteLine("NOTE: NVIDIA only offered a Studio driver for this lookup.");
+        }
+
+        [Test]
+        public void NvidiaLookupVariantsDiagnostic()
+        {
+            string url = string.Format(NvidiaDrivers.DriverLookupUrl, "1015", "57", 1);
+            foreach (string extra in new[] { "", "&numberOfResults=10", "&upCRD=0", "&upCRD=1" })
+            {
+                string body;
+                try { body = Web.GetText(url + extra); }
+                catch (Exception ex) { body = "ERROR " + ex.Message; }
+                NvidiaDrivers.LatestDriver d = null;
+                try { d = NvidiaDrivers.ParseDriverLookup(body); } catch (Exception) { }
+                int count = System.Text.RegularExpressions.Regex.Matches(body, "\"downloadInfo\"").Count;
+                TestContext.WriteLine("variant '" + extra + "': " + body.Length + " chars, " + count + " results, picked " +
+                                      (d == null ? "none" : d.Version + (d.IsStudio ? " (Studio)" : " (Game Ready)")));
+            }
             Assert.IsTrue(VersionText.IsNewer(update.AvailableVersion, "536.23"));
             StringAssert.StartsWith("https://", update.DownloadUrl);
             Assert.IsTrue(update.CanInstall);

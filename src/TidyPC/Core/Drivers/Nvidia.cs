@@ -21,8 +21,14 @@ namespace TidyPC.Core.Drivers
         public const string DriversPage = "https://www.nvidia.com/en-us/drivers/";
         public const string AppPage = "https://www.nvidia.com/en-us/software/nvidia-app/";
         private const string LookupUrl = "https://www.nvidia.com/Download/API/lookupValueSearch.aspx?TypeID={0}";
-        private const string DriverLookupUrl =
-            "https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php?func=DriverManualLookup&pfid={0}&osID={1}&dch={2}&upCRD=0&numberOfResults=10";
+        public const string DriverLookupUrl =
+            "https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php?func=DriverManualLookup&pfid={0}&osID={1}&dch={2}";
+
+        /// <summary>
+        /// Extra options tried first: asking for several results lets TidyPC pick a Game Ready driver over a Studio one.
+        /// If NVIDIA doesn't answer that, the plain lookup (which returns one driver) is used.
+        /// </summary>
+        public static readonly string[] LookupExtras = { "&numberOfResults=10", "" };
         /// <summary>NVIDIA's ID for 64-bit Windows 10, which also covers Windows 11 (same driver).</summary>
         private const string Windows64OsId = "57";
 
@@ -172,8 +178,14 @@ namespace TidyPC.Core.Drivers
                     notes.Add("NVIDIA's list doesn't include \"" + name + "\" yet. " + fallback);
                     return null;
                 }
-                latest = ParseDriverLookup(Web.GetText(string.Format(CultureInfo.InvariantCulture, DriverLookupUrl,
-                    productId, Windows64OsId, UsesDchDriver() ? 1 : 0)));
+                string url = string.Format(CultureInfo.InvariantCulture, DriverLookupUrl, productId, Windows64OsId, UsesDchDriver() ? 1 : 0);
+                latest = null;
+                foreach (string extra in LookupExtras)
+                {
+                    try { latest = ParseDriverLookup(Web.GetText(url + extra)); }
+                    catch (Exception) { latest = null; }
+                    if (latest != null) break;
+                }
             }
             catch (Exception)
             {
