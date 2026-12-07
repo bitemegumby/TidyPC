@@ -56,3 +56,26 @@ It has two jobs: free up disk space by removing junk files, and show which apps 
 ## Left to the builder
 - Exact layout and wording of the window, and the icon
 - How memory sizes are rounded and shown
+
+---
+
+## Addendum (2026-12-07): Updates tab, macOS and Ubuntu
+
+**Approved by the user:** option 1 (keep the Windows app; add one Avalonia app for Mac and Ubuntu that shares code
+with it), plus an Updates tab on all three systems that **checks and opens the system updater, never installs**.
+
+- **Windows Updates tab:** Windows Update Agent (COM) search `IsInstalled=0 and IsHidden=0`, security from
+  MSRC severity or the "Security Updates" category, plus restart-pending; opens `ms-settings:windowsupdate`.
+- **Mac:** `softwareupdate --list`; opens System Settings → Software Update. Cleans `~/Library/Caches` and
+  `~/Library/Logs` (24 h kept), Xcode DerivedData if present, and the Trash (unticked, needs Full Disk Access).
+  Apps are closed politely with `NSRunningApplication terminate` (no Automation permission needed).
+- **Ubuntu (beta, no test machine yet):** `apt list --upgradable` (no password needed) and `/var/run/reboot-required`;
+  opens Software Updater. Cleans `~/.cache` (24 h kept; thumbnails separate and unticked) and the Trash without a
+  password; apt package cache, journal older than 7 days and crash reports with one `pkexec` password prompt.
+  Polite close is SIGTERM.
+- **Same rules everywhere:** safety guard on every folder, links never followed, scan then confirm,
+  ★ recommendations with the same thresholds, force close only after asking.
+- **Packaging:** Mac `.app` zips for Apple chips and Intel (ad-hoc signed, so Gatekeeper's "Open Anyway" applies);
+  Ubuntu `.deb` installing to `/opt/tidypc`. One GitHub release carries all four downloads.
+- **Builder's calls:** system processes are hidden (not greyed) on Mac/Ubuntu because there are hundreds of them;
+  code shared via linked files in `src/Shared` so the Windows exe stays a single small file.
