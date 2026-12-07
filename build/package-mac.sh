@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds TidyPC.app for one Mac chip type and zips it.
-# Usage: build/package-mac.sh <version> <osx-arm64|osx-x64> <zip-name>
+# Usage: build/package-mac.sh <version> <runtime id, e.g. osx-arm64> <zip-name>
 set -euo pipefail
 VERSION="${1:?version}"
 RID="${2:?runtime id}"

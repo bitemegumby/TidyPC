@@ -75,7 +75,7 @@ with it), plus an Updates tab on all three systems that **checks and opens the s
   Polite close is SIGTERM.
 - **Same rules everywhere:** safety guard on every folder, links never followed, scan then confirm,
   ★ recommendations with the same thresholds, force close only after asking.
-- **Packaging:** Mac `.app` zips for Apple chips and Intel (ad-hoc signed, so Gatekeeper's "Open Anyway" applies);
-  Ubuntu `.deb` installing to `/opt/tidypc`. One GitHub release carries all four downloads.
+- **Packaging:** Mac `.app` zip for Apple chips only (Intel dropped 2026-12-07 at the user's request; ad-hoc signed, so Gatekeeper's "Open Anyway" applies);
+  Ubuntu `.deb` installing to `/opt/tidypc`. One GitHub release carries all three downloads.
 - **Builder's calls:** system processes are hidden (not greyed) on Mac/Ubuntu because there are hundreds of them;
   code shared via linked files in `src/Shared` so the Windows exe stays a single small file.

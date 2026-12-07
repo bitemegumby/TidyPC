@@ -73,10 +73,8 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VERSION="${GITHUB_REF_NAME#v}"; fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
-      - name: Build TidyPC.app (Apple chips and Intel)
-        run: |
-          build/package-mac.sh "$VERSION" osx-arm64 TidyPC-mac-apple-silicon.zip
-          build/package-mac.sh "$VERSION" osx-x64 TidyPC-mac-intel.zip
+      - name: Build TidyPC.app (Apple chips)
+        run: build/package-mac.sh "$VERSION" osx-arm64 TidyPC-mac-apple-silicon.zip
 
       - name: Upload Mac apps
         uses: actions/upload-artifact@v7

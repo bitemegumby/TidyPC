@@ -1,7 +1,7 @@
 # TidyPC
 
 A small app that frees up disk space, lets you close apps that are using a lot of memory, and tells you when
-system updates are waiting. For **Windows 10/11**, **macOS 11 or newer**, and **Ubuntu** (beta).
+system updates are waiting. For **Windows 10/11**, **macOS 11 or newer on Apple-chip Macs**, and **Ubuntu** (beta).
 
 ## Getting it
 
@@ -10,8 +10,7 @@ Open the **Releases** page of this repo and download the file for your computer.
 | Computer | Download | Notes |
 |---|---|---|
 | Windows | `TidyPC.exe` | One file, nothing to install. |
-| Mac with an Apple chip (M1, M2, M3, M4...) | `TidyPC-mac-apple-silicon.zip` | Not sure? Apple menu → About This Mac. "Chip: Apple" means this one. |
-| Older Mac with an Intel chip | `TidyPC-mac-intel.zip` | "Processor: Intel" in About This Mac. |
+| Mac with an Apple chip (M1, M2, M3, M4...) | `TidyPC-mac-apple-silicon.zip` | Older Intel Macs aren't supported. |
 | Ubuntu (beta) | `TidyPC-ubuntu-beta.deb` | Ubuntu 22.04 or newer, regular (x64) PCs. |
 
 **Windows**
@@ -86,7 +85,7 @@ updater to install them. TidyPC never installs updates itself, so restarts and f
 - Every push to `main` is built and tested on Windows, Mac and Ubuntu by GitHub Actions
   (**Actions** tab → latest run → **Artifacts**).
 - **To publish a release:** Releases → **Draft a new release** → choose a new tag like `v1.1.0` → **Publish**.
-  GitHub builds all four downloads with that version number and attaches them to the release.
+  GitHub builds all three downloads with that version number and attaches them to the release.
 
 Notes:
 - Windows: if someone signs in as a standard user and types an administrator's password, TidyPC runs as that
