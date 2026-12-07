@@ -74,6 +74,23 @@ Checks for waiting system updates (Windows Update, macOS Software Update, or Ubu
 many there are and whether any are security updates, and lists them. **Open updater** opens the system's own
 updater to install them. TidyPC never installs updates itself, so restarts and failures are handled by the system.
 
+## Drivers and BIOS (Windows, beta)
+
+Shows this PC's model, BIOS version and date, and graphics card. **Check for updates** compares them with the
+manufacturer's latest:
+
+| PC | How it checks | Install |
+|---|---|---|
+| HP business PCs (ZBook, Z Workstations, EliteBook...) | HP Image Assistant, HP's own tool. TidyPC downloads it from HP the first time and checks HP's digital signature before every use. | **Install selected** has HP Image Assistant install exactly the ticked updates with HP's installers, including BIOS (BitLocker and restarts handled by HP). |
+| NVIDIA graphics (custom builds, other brands, HP models HP Image Assistant doesn't cover) | NVIDIA's driver lookup for the newest Game Ready driver | Downloads NVIDIA's installer, checks NVIDIA's signature, and opens it for you to follow. |
+| ASUS motherboards | Shows the BIOS version and date, and flags a BIOS over a year old | **Open support page**: ASUS BIOS updates are done from the BIOS screen (EZ Flash). |
+
+- Nothing installs without a confirmation. BIOS updates are never pre-ticked and get an extra warning.
+- Downloads that aren't signed by HP or NVIDIA are deleted, never run.
+- Files are kept in `C:\Program Files\TidyPC`, where only administrators can change them.
+- Anything that can't be checked or installed automatically has an **Open support page** button
+  (HP's page asks for the serial number, which TidyPC copies for you).
+
 ## For the developer
 
 - `src/TidyPC`: Windows app. C# / WinForms on .NET Framework 4.8 (built into Windows), so the exe has no dependencies.
@@ -82,6 +99,8 @@ updater to install them. TidyPC never installs updates itself, so restarts and f
 - `tests/`: NUnit tests for each app, including safety tests (links, protected folders, locked files) and an
   off-screen test that opens the Mac/Ubuntu window and visits every tab.
 - `build/`: scripts that package the Mac `.app` zips and the Ubuntu `.deb`.
+- CI also runs "online" tests against HP's and NVIDIA's real servers (download and verify HP Image Assistant, run it,
+  look up an NVIDIA driver). They're informational, so an outage on their side doesn't fail the build.
 - Every push to `main` is built and tested on Windows, Mac and Ubuntu by GitHub Actions
   (**Actions** tab → latest run → **Artifacts**).
 - **To publish a release:** Releases → **Draft a new release** → choose a new tag like `v1.1.0` → **Publish**.

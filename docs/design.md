@@ -79,3 +79,23 @@ with it), plus an Updates tab on all three systems that **checks and opens the s
   Ubuntu `.deb` installing to `/opt/tidypc`. One GitHub release carries all three downloads.
 - **Builder's calls:** system processes are hidden (not greyed) on Mac/Ubuntu because there are hundreds of them;
   code shared via linked files in `src/Shared` so the Windows exe stays a single small file.
+
+---
+
+## Addendum (2026-12-07): Drivers and BIOS tab (Windows, beta)
+
+**User's direction:** check installed versions against the manufacturer's latest; install when possible,
+otherwise give the download link. For HP, do what HP Image Assistant does.
+
+- **HP:** drive HP Image Assistant (HPIA) rather than re-implement it: download `hp-hpia-<ver>.exe` (latest from HP's
+  release page, fallback 5.3.7), require an "HP Inc." Authenticode signature, extract with `/s /e /f`, run
+  `/Operation:Analyze /Category:BIOS,Drivers,Firmware /Selection:All /Action:List /Silent /ReportFolder`, read the XML
+  (versions) and JSON (SoftPaq IDs) reports, install with `/Action:Install /SPList`. Exit codes per the HPIA User Guide.
+- **NVIDIA:** NVIDIA's lookupValueSearch (product IDs) + AjaxDriverService (`upCRD=0` = Game Ready, verified live in CI),
+  compare with the installed version, download over https, require an "NVIDIA Corporation" signature, open the installer.
+- **ASUS boards:** no machine-readable source exists; show BIOS version/date, flag >12 months, link to ASUS support.
+- **Safety:** confirm every install; BIOS never pre-ticked plus an extra warning; storage in Program Files (admin-only)
+  with HPIA's signature re-checked before every run; links opened un-elevated via Explorer, https only.
+- **Review findings fixed:** SoftPaq ID taken from the URL's file name, not its folder range; ProgramData storage
+  replaced (any user could plant files there); HPIA refreshed after 60 days; partial downloads cleaned up; HP models
+  HPIA doesn't support fall back to the NVIDIA check.
