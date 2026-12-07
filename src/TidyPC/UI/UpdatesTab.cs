@@ -14,7 +14,6 @@ namespace TidyPC.UI
         private readonly ListView _list;
         private readonly Button _checkButton;
         private readonly Button _openButton;
-        private readonly Button _optionalButton;
         private readonly ProgressBar _spinner;
         private readonly Label _status;
         private bool _busy;
@@ -26,7 +25,8 @@ namespace TidyPC.UI
             var hint = new Label
             {
                 AutoSize = true,
-                Text = "TidyPC only checks. Installing is done by Windows Update itself, which handles restarts safely.",
+                Text = "TidyPC only checks. Installing is done by Windows Update itself, which handles restarts safely. " +
+                       "For HP drivers and BIOS, use the Drivers and BIOS tab.",
                 Margin = new Padding(0, 0, 0, Dpi.S(10)),
             };
 
@@ -49,9 +49,7 @@ namespace TidyPC.UI
 
             _openButton = CleanTab.MakeButton("Open updater");
             _openButton.Click += (s, e) => OpenUpdater(optional: false);
-            _optionalButton = CleanTab.MakeButton("Open optional updates");
-            _optionalButton.Click += (s, e) => OpenUpdater(optional: true);
-            _optionalButton.Visible = false;
+
 
             _spinner = new ProgressBar
             {
@@ -71,7 +69,7 @@ namespace TidyPC.UI
                 WrapContents = false,
                 Margin = new Padding(0, Dpi.S(10), 0, 0),
             };
-            bar.Controls.AddRange(new Control[] { _checkButton, _openButton, _optionalButton, _spinner, _status });
+            bar.Controls.AddRange(new Control[] { _checkButton, _openButton, _spinner, _status });
 
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4 };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -138,7 +136,6 @@ namespace TidyPC.UI
                 _list.EndUpdate();
             }
 
-            _optionalButton.Visible = result.Updates.Any(u => u.IsOptional);
             SetBusy(false, result.Succeeded ? "Last checked " + DateTime.Now.ToShortTimeString() + "." : "");
         }
 

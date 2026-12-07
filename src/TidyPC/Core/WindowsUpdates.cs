@@ -44,6 +44,9 @@ namespace TidyPC.Core
                     // and doesn't install them by itself. Most are hardware drivers.
                     try { item.IsOptional = (bool)u.BrowseOnly; }
                     catch (Exception) { item.IsOptional = false; }
+                    // Skip optional matches: they include drivers older than the ones installed, which Settings hides.
+                    // HP drivers and BIOS are handled properly by the Drivers and BIOS tab (HP Image Assistant).
+                    if (item.IsOptional) continue;
                     try { item.IsDriver = (int)u.Type == 2; }
                     catch (Exception) { item.IsDriver = false; }
 
