@@ -174,6 +174,7 @@ namespace TidyPC.Core.Drivers
                 case 16384:
                 case 16385:
                 case 16389: return "HP's list for this PC couldn't be read. Try again later.";
+                case 16386: return "HP doesn't have an update list for this PC's version of Windows.";
                 case -1: return "HP Image Assistant took too long and was stopped.";
                 default: return "HP Image Assistant stopped with code " + code + ".";
             }

@@ -324,6 +324,7 @@ namespace TidyPC.Tests
             StringAssert.Contains("Restart", Hpia.Describe(3010));
             StringAssert.Contains("doesn't support this HP model", Hpia.Describe(4096));
             StringAssert.Contains("code 12345", Hpia.Describe(12345));
+            StringAssert.Contains("version of Windows", Hpia.Describe(16386));
             Assert.IsTrue(Hpia.NeedsRestart(3010));
             Assert.IsFalse(Hpia.NeedsRestart(0));
             Assert.AreEqual("BIOS", Hpia.KindFromCategory("BIOS"));
@@ -390,6 +391,21 @@ namespace TidyPC.Tests
 
             const string insecure = @"{""Success"":""1"",""IDS"":[{""downloadInfo"":{""Version"":""572.16"",""DownloadURL"":""http://example.com/x.exe""}}]}";
             Assert.IsNull(NvidiaDrivers.ParseDriverLookup(insecure).DownloadUrl, "only https downloads are used");
+        }
+
+        [Test]
+        public void PrefersNewestGameReadyOverStudio()
+        {
+            const string json = @"{""Success"":""1"",""IDS"":[
+{""downloadInfo"":{""Version"":""621.47"",""DownloadURL"":""https://us.download.nvidia.com/Windows/621.47/621.47-desktop-win10-win11-64bit-international-nsd-dch-whql.exe""}},
+{""downloadInfo"":{""Version"":""620.02"",""DownloadURL"":""https://us.download.nvidia.com/Windows/620.02/620.02-desktop-win10-win11-64bit-international-dch-whql.exe""}},
+{""downloadInfo"":{""Version"":""618.10"",""DownloadURL"":""https://us.download.nvidia.com/Windows/618.10/618.10-desktop-win10-win11-64bit-international-dch-whql.exe""}}]}";
+            NvidiaDrivers.LatestDriver d = NvidiaDrivers.ParseDriverLookup(json);
+            Assert.AreEqual("620.02", d.Version);
+            Assert.IsFalse(d.IsStudio);
+
+            const string studioOnly = @"{""Success"":""1"",""IDS"":[{""downloadInfo"":{""Version"":""621.47"",""DownloadURL"":""https://x/621.47-nsd-dch.exe""}}]}";
+            Assert.AreEqual("621.47", NvidiaDrivers.ParseDriverLookup(studioOnly).Version);
         }
     }
 
@@ -466,6 +482,7 @@ namespace TidyPC.Tests
             TestContext.WriteLine(string.Join(" | ", notes));
             Assert.IsNotNull(update, string.Join(" | ", notes));
             TestContext.WriteLine("Latest NVIDIA: " + update.AvailableVersion + " " + update.DownloadUrl);
+            StringAssert.DoesNotContain("-nsd-", update.DownloadUrl, "Game Ready driver expected, not Studio");
             Assert.IsTrue(VersionText.IsNewer(update.AvailableVersion, "536.23"));
             StringAssert.StartsWith("https://", update.DownloadUrl);
             Assert.IsTrue(update.CanInstall);

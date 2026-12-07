@@ -22,7 +22,7 @@ namespace TidyPC.Core.Drivers
         public const string AppPage = "https://www.nvidia.com/en-us/software/nvidia-app/";
         private const string LookupUrl = "https://www.nvidia.com/Download/API/lookupValueSearch.aspx?TypeID={0}";
         private const string DriverLookupUrl =
-            "https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php?func=DriverManualLookup&pfid={0}&osID={1}&dch={2}";
+            "https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php?func=DriverManualLookup&pfid={0}&osID={1}&dch={2}&upCRD=0&numberOfResults=10";
         /// <summary>NVIDIA's ID for 64-bit Windows 10, which also covers Windows 11 (same driver).</summary>
         private const string Windows64OsId = "57";
 
@@ -94,9 +94,13 @@ namespace TidyPC.Core.Drivers
             public string Version;
             public string DownloadUrl;
             public string DetailsUrl;
+            public bool IsStudio;
         }
 
-        /// <summary>Reads NVIDIA's driver lookup answer: {"Success":"1","IDS":[{"downloadInfo":{"Version":"572.16","DownloadURL":"..."}}]}.</summary>
+        /// <summary>
+        /// Reads NVIDIA's driver lookup answer: {"Success":"1","IDS":[{"downloadInfo":{"Version":"572.16","DownloadURL":"..."}}]}.
+        /// Prefers the newest Game Ready driver; Studio drivers ("-nsd-" in the file name) are used only if nothing else is listed.
+        /// </summary>
         public static LatestDriver ParseDriverLookup(string json)
         {
             var serializer = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
@@ -107,21 +111,33 @@ namespace TidyPC.Core.Drivers
 
             object ids;
             if (!root.TryGetValue("IDS", out ids)) return null;
-            var first = (ids as IEnumerable)?.Cast<object>().FirstOrDefault() as IDictionary<string, object>;
-            if (first == null) return null;
-            object infoObj;
-            var info = first.TryGetValue("downloadInfo", out infoObj) ? infoObj as IDictionary<string, object> : null;
-            if (info == null) return null;
-
-            string version = Field(info, "Version");
-            string url = Field(info, "DownloadURL");
-            if (string.IsNullOrEmpty(version)) return null;
-            return new LatestDriver
+            var all = new List<LatestDriver>();
+            foreach (object entry in (ids as IEnumerable) ?? new object[0])
             {
-                Version = version,
-                DownloadUrl = url != null && url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? url : null,
-                DetailsUrl = Field(info, "DetailsURL"),
-            };
+                var item = entry as IDictionary<string, object>;
+                object infoObj;
+                var info = item != null && item.TryGetValue("downloadInfo", out infoObj) ? infoObj as IDictionary<string, object> : null;
+                if (info == null) continue;
+                string version = Field(info, "Version");
+                if (string.IsNullOrEmpty(version)) continue;
+                string url = Field(info, "DownloadURL");
+                all.Add(new LatestDriver
+                {
+                    Version = version,
+                    DownloadUrl = url != null && url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? url : null,
+                    DetailsUrl = Field(info, "DetailsURL"),
+                    IsStudio = url != null && url.IndexOf("-nsd-", StringComparison.OrdinalIgnoreCase) >= 0,
+                });
+            }
+            if (all.Count == 0) return null;
+
+            // Newest Game Ready driver; fall back to the newest of anything.
+            IEnumerable<LatestDriver> gameReady = all.Where(d => !d.IsStudio);
+            IEnumerable<LatestDriver> pool = gameReady.Any() ? gameReady : all;
+            LatestDriver best = null;
+            foreach (LatestDriver d in pool)
+                if (best == null || VersionText.IsNewer(d.Version, best.Version)) best = d;
+            return best;
         }
 
         private static string Field(IDictionary<string, object> d, string key)
