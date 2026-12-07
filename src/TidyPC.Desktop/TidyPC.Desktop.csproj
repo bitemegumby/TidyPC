@@ -23,6 +23,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="TidyPC.Desktop.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Code shared with the Windows app. -->
     <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
   </ItemGroup>
