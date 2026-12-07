@@ -493,7 +493,7 @@ namespace TidyPC.Tests
         public void NvidiaLookupVariantsDiagnostic()
         {
             string url = string.Format(NvidiaDrivers.DriverLookupUrl, "1015", "57", 1);
-            foreach (string extra in new[] { "", "&numberOfResults=10", "&upCRD=0", "&upCRD=1" })
+            foreach (string extra in NvidiaDrivers.LookupExtras)
             {
                 string body;
                 try { body = Web.GetText(url + extra); }

@@ -25,10 +25,10 @@ namespace TidyPC.Core.Drivers
             "https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php?func=DriverManualLookup&pfid={0}&osID={1}&dch={2}";
 
         /// <summary>
-        /// Extra options tried first: asking for several results lets TidyPC pick a Game Ready driver over a Studio one.
-        /// If NVIDIA doesn't answer that, the plain lookup (which returns one driver) is used.
+        /// "upCRD=0" asks for the Game Ready driver (the plain lookup may return a Studio driver).
+        /// If NVIDIA doesn't answer that, the plain lookup is used. Checked against NVIDIA's live service in CI.
         /// </summary>
-        public static readonly string[] LookupExtras = { "&numberOfResults=10", "" };
+        public static readonly string[] LookupExtras = { "&upCRD=0", "" };
         /// <summary>NVIDIA's ID for 64-bit Windows 10, which also covers Windows 11 (same driver).</summary>
         private const string Windows64OsId = "57";
 
