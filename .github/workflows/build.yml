@@ -57,12 +57,23 @@ jobs:
           if-no-files-found: error
 
   # ---------------------------------------------------------------- Mac + Ubuntu tests
-  desktop-tests:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ ubuntu-latest, macos-latest ]
-    runs-on: ${{ matrix.os }}
+  desktop-tests-ubuntu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Run tests
+        run: dotnet test tests/TidyPC.Desktop.Tests/TidyPC.Desktop.Tests.csproj -c Release --logger "console;verbosity=normal"
+
+  # Separate from Ubuntu's, so busy GitHub Mac machines never hold up the Ubuntu package.
+  desktop-tests-mac:
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
         with:
@@ -77,7 +88,7 @@ jobs:
 
   # ---------------------------------------------------------------- macOS app
   mac:
-    needs: desktop-tests
+    needs: desktop-tests-mac
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -106,7 +117,7 @@ jobs:
 
   # ---------------------------------------------------------------- Ubuntu package
   ubuntu:
-    needs: desktop-tests
+    needs: desktop-tests-ubuntu
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
