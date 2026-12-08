@@ -17,6 +17,7 @@ APP="$WORK/TidyPC.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp -R "$WORK/publish/." "$APP/Contents/MacOS/"
 sed "s/__VERSION__/$VERSION/g" "$ROOT/build/Info.plist" > "$APP/Contents/Info.plist"
+cp "$ROOT/build/icon/tidypc.icns" "$APP/Contents/Resources/TidyPC.icns"
 chmod +x "$APP/Contents/MacOS/TidyPC"
 
 # Ad-hoc signature: required for Apple-chip Macs to run it at all. (Not a paid Apple Developer signature.)

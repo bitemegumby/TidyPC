@@ -1,3 +1,5 @@
+<img src="build/icon/png-128.png" width="96" alt="TidyPC icon">
+
 # TidyPC
 
 A small app that frees up disk space, lets you close apps that are using a lot of memory, and tells you when

@@ -27,6 +27,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Window and taskbar icon. -->
+    <EmbeddedResource Include="..\..\build\icon\png-256.png" LogicalName="TidyPC.icon.png" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Code shared with the Windows app. -->
     <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
   </ItemGroup>

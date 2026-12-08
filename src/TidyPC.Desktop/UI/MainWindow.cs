@@ -15,6 +15,8 @@ namespace TidyPC.Desktop.UI
             MinWidth = 720;
             MinHeight = 480;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            using (var icon = typeof(MainWindow).Assembly.GetManifestResourceStream("TidyPC.icon.png"))
+                if (icon != null) Icon = new WindowIcon(icon);
 
             var tabs = new TabControl { Margin = new Thickness(8, 4, 8, 8) };
             tabs.Items.Add(Tab("Clean up storage", new CleanView()));

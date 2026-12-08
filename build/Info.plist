@@ -6,6 +6,7 @@
   <key>CFBundleDisplayName</key><string>TidyPC</string>
   <key>CFBundleIdentifier</key><string>io.github.bitemegumby.tidypc</string>
   <key>CFBundleExecutable</key><string>TidyPC</string>
+  <key>CFBundleIconFile</key><string>TidyPC</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>__VERSION__</string>
   <key>CFBundleVersion</key><string>__VERSION__</string>

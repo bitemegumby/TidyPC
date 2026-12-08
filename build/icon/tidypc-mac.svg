@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- TidyPC app icon, macOS version: 824px tile with shadow, per Apple's icon grid. -->
+  <defs><filter id="sh" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-opacity="0.28"/></filter></defs>
+  <g filter="url(#sh)" transform="translate(100 92) scale(0.8046875)">
+<defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1E6FE0"/>
+      <stop offset="1" stop-color="#14B8A6"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1024" height="1024" rx="185" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1024" height="1024" rx="185" fill="url(#shine)"/>
+  <!-- monitor -->
+  <rect x="212" y="250" width="600" height="420" rx="56" fill="none" stroke="#FFFFFF" stroke-width="56"/>
+  <path d="M432 760 H592 M512 676 V760" stroke="#FFFFFF" stroke-width="56" stroke-linecap="round" fill="none"/>
+  <!-- big sparkle -->
+  <path d="M512 330 C528 410 552 434 632 450 C552 466 528 490 512 570 C496 490 472 466 392 450 C472 434 496 410 512 330 Z" fill="#FFFFFF"/>
+  <!-- small sparkle -->
+  <path d="M676 300 C682 330 692 340 722 346 C692 352 682 362 676 392 C670 362 660 352 630 346 C660 340 670 330 676 300 Z" fill="#FFFFFF" opacity="0.9"/>
+  </g>
+</svg>

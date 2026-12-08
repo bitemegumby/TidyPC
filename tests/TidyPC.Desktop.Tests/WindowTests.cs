@@ -44,6 +44,7 @@ namespace TidyPC.Desktop.Tests
             Pump(500);
 
             StringAssert.StartsWith("TidyPC ", window.Title);
+            Assert.IsNotNull(window.Icon, "the TidyPC icon is embedded and loaded");
             var tabs = (TabControl)window.Content;
             Assert.AreEqual(3, tabs.ItemCount);
 
