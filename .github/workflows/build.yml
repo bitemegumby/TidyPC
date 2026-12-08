@@ -3,9 +3,18 @@ name: Build
 on:
   push:
     branches: [ main ]
-    tags: [ 'v*' ]
+    tags: [ 'v*', 'V*' ]
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Build this existing release tag and attach the downloads to it (e.g. v1.0.1). Leave empty for a normal build.'
+        required: false
+        default: ''
+
+# The release being built, if any: a pushed tag, or the tag given when starting the build by hand.
+env:
+  RELEASE_TAG: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}
 
 permissions:
   contents: write
@@ -16,6 +25,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -33,9 +44,9 @@ jobs:
       - name: Build app
         shell: pwsh
         run: |
-          # A tag like v1.2.0 becomes version 1.2.0 inside the exe; other builds use the csproj version.
+          # A tag like v1.2.0 (or V1.2.0) becomes version 1.2.0 inside the exe; other builds use the csproj version.
           $version = "1.0.0"
-          if ("${{ github.ref }}" -like "refs/tags/v*") { $version = "${{ github.ref_name }}".TrimStart("v") }
+          if ($env:RELEASE_TAG) { $version = $env:RELEASE_TAG.TrimStart("v", "V") }
           dotnet build src/TidyPC/TidyPC.csproj -c Release -p:Version=$version
 
       - name: Upload TidyPC.exe
@@ -54,6 +65,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -68,6 +81,8 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -76,7 +91,7 @@ jobs:
       - name: Work out version
         run: |
           VERSION=1.0.0
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VERSION="${GITHUB_REF_NAME#v}"; fi
+          if [ -n "$RELEASE_TAG" ]; then VERSION="${RELEASE_TAG#[vV]}"; fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Build TidyPC.app (Apple chips)
@@ -95,6 +110,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -103,7 +120,7 @@ jobs:
       - name: Work out version
         run: |
           VERSION=1.0.0
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VERSION="${GITHUB_REF_NAME#v}"; fi
+          if [ -n "$RELEASE_TAG" ]; then VERSION="${RELEASE_TAG#[vV]}"; fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Build .deb
@@ -120,7 +137,7 @@ jobs:
   # Publishes whatever built successfully: if GitHub has no free Mac machine, Windows and Ubuntu still ship,
   # and the Mac file can be added later by re-running the failed jobs.
   release:
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.windows.result == 'success' }}
+    if: ${{ !cancelled() && (inputs.release_tag || startsWith(github.ref, 'refs/tags/')) && needs.windows.result == 'success' }}
     needs: [ windows, mac, ubuntu ]
     runs-on: ubuntu-latest
     steps:
@@ -135,6 +152,7 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v3
         with:
+          tag_name: ${{ env.RELEASE_TAG }}
           files: dist/*
           fail_on_unmatched_files: false
           generate_release_notes: true
