@@ -1,22 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- TidyPC app icon. Full-bleed version (Windows, Ubuntu). -->
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1E6FE0"/>
-      <stop offset="1" stop-color="#14B8A6"/>
-    </linearGradient>
-    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>
-      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-  <rect x="0" y="0" width="1024" height="1024" rx="224" fill="url(#bg)"/>
-  <rect x="0" y="0" width="1024" height="1024" rx="224" fill="url(#shine)"/>
-  <!-- monitor -->
-  <rect x="212" y="250" width="600" height="420" rx="56" fill="none" stroke="#FFFFFF" stroke-width="56"/>
-  <path d="M432 760 H592 M512 676 V760" stroke="#FFFFFF" stroke-width="56" stroke-linecap="round" fill="none"/>
-  <!-- big sparkle -->
-  <path d="M512 330 C528 410 552 434 632 450 C552 466 528 490 512 570 C496 490 472 466 392 450 C472 434 496 410 512 330 Z" fill="#FFFFFF"/>
-  <!-- small sparkle -->
-  <path d="M676 300 C682 330 692 340 722 346 C692 352 682 362 676 392 C670 362 660 352 630 346 C660 340 670 330 676 300 Z" fill="#FFFFFF" opacity="0.9"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- TidyPC app icon: a broom sweeping dust. Full-bleed version (Windows, Ubuntu). -->
+  <rect width="1024" height="1024" rx="224" fill="#1F6E4A"/>
+  <path d="M0 740 H1024 V800 A224 224 0 0 1 800 1024 H224 A224 224 0 0 1 0 800 Z" fill="#185A3C"/>
+  <!-- handle -->
+  <line x1="800" y1="130" x2="500" y2="580" stroke="#F3E3C3" stroke-width="64" stroke-linecap="round"/>
+  <!-- broom head -->
+  <path d="M310 520 L620 670 L548 820 L210 670 Z" fill="#F2B544"/>
+  <path d="M310 520 L620 670" stroke="#C98A1B" stroke-width="48" stroke-linecap="round"/>
+  <g stroke="#C98A1B" stroke-width="18" stroke-linecap="round">
+    <line x1="300" y1="610" x2="252" y2="684"/><line x1="370" y1="642" x2="330" y2="716"/>
+    <line x1="440" y1="676" x2="408" y2="750"/><line x1="510" y1="708" x2="486" y2="784"/>
+  </g>
+  <!-- swept dust -->
+  <circle cx="150" cy="830" r="30" fill="#F3E3C3"/><circle cx="110" cy="752" r="18" fill="#F3E3C3" opacity="0.85"/>
+  <circle cx="228" cy="900" r="16" fill="#F3E3C3" opacity="0.7"/>
 </svg>
