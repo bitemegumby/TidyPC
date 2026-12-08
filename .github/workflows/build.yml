@@ -175,17 +175,19 @@ jobs:
           SHA=$(gh api "repos/$REPO/commits/$OLD" --jq .sha)
           echo "Renaming $OLD -> $NEW (commit $SHA)"
 
-          # 1. Lowercase tag on the same commit (fine if it already exists there).
-          gh api "repos/$REPO/git/refs" -f ref="refs/tags/$NEW" -f sha="$SHA" >/dev/null 2>&1 || \
-            [ "$(gh api "repos/$REPO/commits/$NEW" --jq .sha 2>/dev/null)" = "$SHA" ]
-
-          # 2. Point the release at it, and fix the tag in its title too.
+          # GitHub treats tags that differ only in case as the same, so the old one has to go first.
           ID=$(gh api "repos/$REPO/releases/tags/$OLD" --jq .id 2>/dev/null || true)
-          if [ -n "$ID" ]; then
-            NAME=$(gh api "repos/$REPO/releases/$ID" --jq .name)
-            gh api -X PATCH "repos/$REPO/releases/$ID" -f tag_name="$NEW" -f name="${NAME//$OLD/$NEW}" >/dev/null
-          fi
+          NAME=""
+          if [ -n "$ID" ]; then NAME=$(gh api "repos/$REPO/releases/$ID" --jq .name); fi
 
-          # 3. Remove the capital-V tag.
           gh api -X DELETE "repos/$REPO/git/refs/tags/$OLD"
+          gh api "repos/$REPO/git/refs" -f ref="refs/tags/$NEW" -f sha="$SHA" >/dev/null || true
+
+          # Point the release at the new tag (creating it on the same commit if needed), keep it published,
+          # and fix the tag in its title.
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/$REPO/releases/$ID" -f tag_name="$NEW" -f target_commitish="$SHA" \
+              -f name="${NAME//$OLD/$NEW}" -F draft=false >/dev/null
+          fi
+          [ "$(gh api "repos/$REPO/commits/$NEW" --jq .sha)" = "$SHA" ]
           echo "Done: release is now $NEW"
