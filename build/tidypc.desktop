@@ -6,3 +6,4 @@ Exec=/opt/tidypc/TidyPC
 Icon=tidypc
 Terminal=false
 Categories=Utility;System;
+StartupWMClass=TidyPC

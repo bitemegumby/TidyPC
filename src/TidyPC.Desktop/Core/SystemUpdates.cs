@@ -13,6 +13,56 @@ namespace TidyPC.Desktop.Core
             return Os.Current == OsKind.Mac ? CheckMac() : CheckLinux();
         }
 
+        /// <summary>True where TidyPC can install system updates itself (Ubuntu, through apt).</summary>
+        public static bool CanInstall => Os.Current == OsKind.Linux;
+
+        /// <summary>
+        /// What Ubuntu runs to install the waiting updates, as root (one password prompt through pkexec):
+        /// refresh the package lists, then upgrade. It never removes packages ("--with-new-pkgs upgrade", not
+        /// dist-upgrade or autoremove), keeps your edited settings files, and waits up to 10 minutes if Ubuntu
+        /// is already installing updates in the background.
+        /// </summary>
+        public const string LinuxUpgradeScript =
+            "export DEBIAN_FRONTEND=noninteractive; " +
+            "apt-get -o DPkg::Lock::Timeout=600 update && " +
+            "apt-get -o DPkg::Lock::Timeout=600 -y --with-new-pkgs " +
+            "-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade";
+
+        public sealed class InstallResult
+        {
+            public bool Succeeded { get; init; }
+            public bool Cancelled { get; init; }
+            public string Error { get; init; }
+            public bool RestartNeeded { get; init; }
+        }
+
+        /// <summary>Installs all waiting updates on Ubuntu. Can take a long time; run it off the UI thread.</summary>
+        public static InstallResult InstallLinux()
+        {
+            Shell.Result r = Shell.Run("pkexec", new[] { "/bin/sh", "-c", LinuxUpgradeScript }, timeoutMs: 90 * 60_000);
+            bool restart = File.Exists("/var/run/reboot-required");
+            if (!r.Started) return new InstallResult { Error = "Couldn't ask for the password (pkexec is missing)." };
+            if (r.TimedOut) return new InstallResult { Error = "The update took longer than 90 minutes and was stopped.", RestartNeeded = restart };
+            if (r.ExitCode == 126 || r.ExitCode == 127) return new InstallResult { Cancelled = true };
+            if (r.ExitCode != 0) return new InstallResult { Error = AptError(r.Out + "\n" + r.Err, r.ExitCode), RestartNeeded = restart };
+            return new InstallResult { Succeeded = true, RestartNeeded = restart };
+        }
+
+        /// <summary>The most useful line of apt's output when it fails (its "E:" lines).</summary>
+        public static string AptError(string output, int exitCode)
+        {
+            string last = null;
+            foreach (string raw in (output ?? "").Split('\n'))
+            {
+                string line = raw.Trim();
+                if (line.StartsWith("E:", StringComparison.Ordinal)) last = line.Substring(2).Trim();
+            }
+            if (last == null) return "The updater stopped with code " + exitCode + ".";
+            if (last.IndexOf("Could not get lock", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "Ubuntu is busy installing updates in the background. Try again in a few minutes.";
+            return last;
+        }
+
         public static bool OpenUpdater()
         {
             if (Os.Current == OsKind.Mac)

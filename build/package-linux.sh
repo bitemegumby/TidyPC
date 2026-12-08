@@ -25,10 +25,15 @@ done
 mkdir -p "$PKG/usr/share/icons/hicolor/scalable/apps"
 cp "$ROOT/build/icon/tidypc.svg" "$PKG/usr/share/icons/hicolor/scalable/apps/tidypc.svg"
 find "$PKG/usr/share/icons" -type f -exec chmod 644 {} +
+mkdir -p "$PKG/usr/share/metainfo"
+cp "$ROOT/build/tidypc.metainfo.xml" "$PKG/usr/share/metainfo/io.github.bitemegumby.tidypc.metainfo.xml"
+chmod 644 "$PKG/usr/share/metainfo/io.github.bitemegumby.tidypc.metainfo.xml"
+install -m 755 "$ROOT/build/debian-postinst" "$PKG/DEBIAN/postinst"
+install -m 755 "$ROOT/build/debian-postrm" "$PKG/DEBIAN/postrm"
 sed "s/__VERSION__/$VERSION/g" "$ROOT/build/debian-control" > "$PKG/DEBIAN/control"
 find "$PKG" -type d -exec chmod 755 {} +
 
 dpkg-deb --build --root-owner-group "$PKG" "$ROOT/out/$DEB"
 dpkg-deb --info "$ROOT/out/$DEB"
-dpkg-deb --contents "$ROOT/out/$DEB" | grep -E "icons|applications"
+dpkg-deb --contents "$ROOT/out/$DEB" | grep -E "icons|applications|metainfo"
 echo "Built $ROOT/out/$DEB"

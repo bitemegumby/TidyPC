@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.bitemegumby.tidypc</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <name>TidyPC</name>
+  <summary>Clean up storage, free up memory and check for updates</summary>
+  <description>
+    <p>TidyPC clears out junk files (app caches, old logs, downloaded update packages), shows which apps use the most
+    memory and closes the ones you pick, and tells you when system updates are waiting.</p>
+  </description>
+  <launchable type="desktop-id">tidypc.desktop</launchable>
+  <icon type="stock">tidypc</icon>
+  <url type="homepage">https://github.com/bitemegumby/TidyPC</url>
+  <url type="bugtracker">https://github.com/bitemegumby/TidyPC/issues</url>
+  <developer id="io.github.bitemegumby"><name>bitemegumby</name></developer>
+  <categories><category>Utility</category><category>System</category></categories>
+  <content_rating type="oars-1.1"/>
+</component>

@@ -419,6 +419,33 @@ namespace TidyPC.Desktop.Tests
         }
     }
 
+    public class UbuntuInstallTests
+    {
+        [Test]
+        public void UpgradeNeverRemovesPackagesAndKeepsSettings()
+        {
+            string script = SystemUpdates.LinuxUpgradeScript;
+            StringAssert.Contains("apt-get -o DPkg::Lock::Timeout=600 update &&", script);
+            StringAssert.Contains("-y --with-new-pkgs", script);
+            StringAssert.Contains("--force-confold", script);
+            StringAssert.EndsWith(" upgrade", script);
+            StringAssert.DoesNotContain("dist-upgrade", script);
+            StringAssert.DoesNotContain("full-upgrade", script);
+            StringAssert.DoesNotContain("autoremove", script);
+            StringAssert.DoesNotContain("remove", script.Replace("--with-new-pkgs", ""));
+        }
+
+        [Test]
+        public void ExplainsAptErrors()
+        {
+            Assert.AreEqual("Ubuntu is busy installing updates in the background. Try again in a few minutes.",
+                SystemUpdates.AptError("Reading package lists...\nE: Could not get lock /var/lib/dpkg/lock-frontend. It is held by process 1234 (unattended-upgr)\n", 100));
+            Assert.AreEqual("Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?",
+                SystemUpdates.AptError("W: something\nE: Failed to fetch http://x\nE: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?", 100));
+            Assert.AreEqual("The updater stopped with code 100.", SystemUpdates.AptError("no errors listed", 100));
+        }
+    }
+
     public class RecommenderTests
     {
         private const long MB = 1024 * 1024;
