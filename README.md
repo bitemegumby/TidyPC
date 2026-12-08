@@ -112,8 +112,8 @@ How the code is laid out:
 - `build/`: packaging scripts and the icon
 
 Every push gets built and tested on Windows, Mac and Ubuntu with GitHub Actions. To make a release, create a new
-release on GitHub with a tag like `v1.0.1` and the build attaches the downloads to it. (If you type `V1.0.1` by
-mistake, the build renames it to lowercase.)
+release on GitHub with a tag like `v1.0.1` and the build attaches the downloads to it. (A capital `V1.0.1` works
+too.)
 
 ## Good to know
 
