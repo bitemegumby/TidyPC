@@ -156,3 +156,36 @@ jobs:
           files: dist/*
           fail_on_unmatched_files: false
           generate_release_notes: true
+
+  # Release tags should start with a lowercase "v". If one was typed with a capital "V" (V1.0.1), rename the
+  # tag and its release to lowercase (v1.0.1) after the downloads are attached.
+  fix-tag-case:
+    needs: release
+    if: ${{ !cancelled() && needs.release.result == 'success' }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Rename V-tag to v-tag
+        run: |
+          OLD="$RELEASE_TAG"
+          if [ "${OLD:0:1}" != "V" ]; then echo "Tag $OLD is already lowercase."; exit 0; fi
+          NEW="v${OLD:1}"
+          SHA=$(gh api "repos/$REPO/commits/$OLD" --jq .sha)
+          echo "Renaming $OLD -> $NEW (commit $SHA)"
+
+          # 1. Lowercase tag on the same commit (fine if it already exists there).
+          gh api "repos/$REPO/git/refs" -f ref="refs/tags/$NEW" -f sha="$SHA" >/dev/null 2>&1 || \
+            [ "$(gh api "repos/$REPO/commits/$NEW" --jq .sha 2>/dev/null)" = "$SHA" ]
+
+          # 2. Point the release at it, and fix the tag in its title too.
+          ID=$(gh api "repos/$REPO/releases/tags/$OLD" --jq .id 2>/dev/null || true)
+          if [ -n "$ID" ]; then
+            NAME=$(gh api "repos/$REPO/releases/$ID" --jq .name)
+            gh api -X PATCH "repos/$REPO/releases/$ID" -f tag_name="$NEW" -f name="${NAME//$OLD/$NEW}" >/dev/null
+          fi
+
+          # 3. Remove the capital-V tag.
+          gh api -X DELETE "repos/$REPO/git/refs/tags/$OLD"
+          echo "Done: release is now $NEW"
