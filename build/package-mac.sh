@@ -11,7 +11,7 @@ WORK="$ROOT/out/$RID"
 rm -rf "$WORK"
 mkdir -p "$WORK"
 dotnet publish "$ROOT/src/TidyPC.Desktop/TidyPC.Desktop.csproj" -c Release -r "$RID" --self-contained true \
-  -p:Version="$VERSION" -p:UseAppHost=true -o "$WORK/publish"
+  -p:Version="$VERSION" -p:SourceRevisionId="$(git -C "$ROOT" rev-parse HEAD)" -p:UseAppHost=true -o "$WORK/publish"
 
 APP="$WORK/TidyPC.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"

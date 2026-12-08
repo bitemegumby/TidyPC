@@ -11,7 +11,7 @@ PKG="$WORK/pkg"
 rm -rf "$WORK"
 mkdir -p "$WORK"
 dotnet publish "$ROOT/src/TidyPC.Desktop/TidyPC.Desktop.csproj" -c Release -r linux-x64 --self-contained true \
-  -p:Version="$VERSION" -o "$WORK/publish"
+  -p:Version="$VERSION" -p:SourceRevisionId="$(git -C "$ROOT" rev-parse HEAD)" -o "$WORK/publish"
 
 mkdir -p "$PKG/DEBIAN" "$PKG/opt/tidypc" "$PKG/usr/bin" "$PKG/usr/share/applications"
 cp -R "$WORK/publish/." "$PKG/opt/tidypc/"

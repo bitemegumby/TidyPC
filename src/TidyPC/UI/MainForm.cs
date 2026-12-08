@@ -33,8 +33,20 @@ namespace TidyPC.UI
             tabs.TabPages.Add(MakePage("Updates", new UpdatesTab()));
             tabs.TabPages.Add(MakePage("Drivers and BIOS (beta)", new DriversTab()));
 
+            var footer = new Label
+            {
+                Dock = DockStyle.Bottom,
+                AutoSize = false,
+                Height = Dpi.S(22),
+                TextAlign = ContentAlignment.MiddleRight,
+                ForeColor = SystemColors.GrayText,
+                Text = TidyPC.Core.BuildInfo.Describe(typeof(MainForm).Assembly),
+                Padding = new Padding(0, 0, Dpi.S(6), 0),
+            };
+
             Padding = new Padding(Dpi.S(6));
             Controls.Add(tabs);
+            Controls.Add(footer);
         }
 
         private static TabPage MakePage(string title, Control content)

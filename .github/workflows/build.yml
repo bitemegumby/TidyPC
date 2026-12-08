@@ -47,7 +47,7 @@ jobs:
           # A tag like v1.2.0 (or V1.2.0) becomes version 1.2.0 inside the exe; other builds use the csproj version.
           $version = "1.0.0"
           if ($env:RELEASE_TAG) { $version = $env:RELEASE_TAG.TrimStart("v", "V") }
-          dotnet build src/TidyPC/TidyPC.csproj -c Release -p:Version=$version
+          dotnet build src/TidyPC/TidyPC.csproj -c Release -p:Version=$version -p:SourceRevisionId=$(git rev-parse HEAD)
 
       - name: Upload TidyPC.exe
         uses: actions/upload-artifact@v7

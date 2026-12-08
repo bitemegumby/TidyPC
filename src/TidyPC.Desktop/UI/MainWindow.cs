@@ -22,7 +22,19 @@ namespace TidyPC.Desktop.UI
             tabs.Items.Add(Tab("Clean up storage", new CleanView()));
             tabs.Items.Add(Tab("Memory", new MemoryView()));
             tabs.Items.Add(Tab("Updates", new UpdatesView()));
-            Content = tabs;
+            var footer = new TextBlock
+            {
+                Text = TidyPC.Core.BuildInfo.Describe(typeof(MainWindow).Assembly),
+                Foreground = Ui.Gray,
+                FontSize = 11,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                Margin = new Thickness(0, 0, 14, 6),
+            };
+            var root = new DockPanel();
+            DockPanel.SetDock(footer, Dock.Bottom);
+            root.Children.Add(footer);
+            root.Children.Add(tabs);
+            Content = root;
         }
 
         private static TabItem Tab(string title, Control content) =>
